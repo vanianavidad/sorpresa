@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>✨ Misión Navideña para Vania ✨</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- TensorFlow.js, MobileNet y KNN Classifier -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.4/dist/knn-classifier.min.js" defer></script>
+
+  <!-- Tipografías elegantes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            pine: {
+              dark: '#0b2b1d',
+              mid: '#0f3d28',
+              light: '#165236',
+            },
+            crimson: {
+              DEFAULT: '#9b1b30',
+              dark: '#6e1120',
+              light: '#be263f',
+            },
+            gold: {
+              DEFAULT: '#e5c158',
+              bright: '#f5d77f',
+            },
+            cream: '#fff9ec',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #0b2b1d;
+      color: #fff9ec;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Cámara trasera en vivo */
+    #camera-feed {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      background-color: #0b2b1d;
+    }
+
+    /* Fondo navideño elegante en caso de que la cámara aún no responda */
+    #camera-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(155, 27, 48, 0.35) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(229, 193, 88, 0.22) 0%, transparent 52%),
+        linear-gradient(160deg, #0f3d28 0%, #0b2b1d 100%);
+    }
+
+    /* Viñeta cálida sobre la cámara */
+    .festive-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 42%, rgba(11, 43, 29, 0.72) 100%);
+    }
+
+    /* Nieve cayendo en canvas */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Guirnalda sutil de luces navideñas superiores */
+    .lights-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      width: 100%;
+      height: 10px;
+      pointer-events: none;
+    }
+    .bulb {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      animation: twinkle 2.2s ease-in-out infinite;
+    }
+    .bulb:nth-child(odd) {
+      background: #f5d77f;
+      box-shadow: 0 0 8px #f5d77f;
+    }
+    .bulb:nth-child(even) {
+      background: #ff6b7a;
+      box-shadow: 0 0 8px #9b1b30;
+      animation-delay: 1.1s;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+
+    /* Cristal esmerilado navideño */
+    .glass-pine {
+      background: rgba(11, 43, 29, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(229, 193, 88, 0.38);
+    }
+
+    /* Retícula dorada */
+    @keyframes scanLine {
+      0%, 100% { top: 10%; opacity: 0.25; }
+      50% { top: 88%; opacity: 0.95; }
+    }
+    .golden-scan-line {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #f5d77f, #fff9ec, #f5d77f, transparent);
+      box-shadow: 0 0 12px #f5d77f;
+      animation: scanLine 2.4s ease-in-out infinite;
+    }
+
+    /* Baliza animada en el plano SVG */
+    @keyframes beaconPulse {
+      0% { transform: scale(0.9); opacity: 0.95; }
+      75% { transform: scale(1.95); opacity: 0; }
+      100% { transform: scale(1.95); opacity: 0; }
+    }
+    .svg-beacon {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: beaconPulse 1.7s infinite;
+    }
+
+    /* Confeti dorado, rojo y girasoles */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg) scale(0.85); opacity: 1; }
+      100% { transform: translateY(105dvh) rotate(600deg) scale(1.15); opacity: 0; }
+    }
+    .confetti-item {
+      position: fixed;
+      top: -24px;
+      z-index: 90;
+      pointer-events: none;
+      animation: confettiFall 3.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+
+    /* Plano SVG estrictamente pasivo (solo lectura) */
+    #apartment-svg {
+      pointer-events: none !important;
+      touch-action: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CAPA 1: VIDEO DE CÁMARA TRASERA Y FALLBACK -->
+  <video id="camera-feed" autoplay playsinline muted class="hidden"></video>
+  <div id="camera-fallback" class="flex flex-col items-center justify-center">
+    <div class="text-center px-6 opacity-75">
+      <div class="text-3xl mb-1">🎄✨🌻</div>
+      <p class="font-serif text-sm text-gold-bright">Iniciando visión navideña...</p>
+    </div>
+  </div>
+  <div class="festive-vignette"></div>
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- CAPA 2: PANTALLA DE BIENVENIDA -->
+  <section id="welcome-screen" class="fixed inset-0 z-50 bg-pine-dark/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="relative w-full max-w-sm rounded-3xl bg-gradient-to-b from-pine-mid via-pine-dark to-crimson-dark/80 border-2 border-gold/60 p-6 text-center shadow-2xl overflow-hidden">
+      <!-- Luces navideñas superiores -->
+      <div class="lights-row -mt-2 mb-4">
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+        <span class="bulb"></span><span class="bulb"></span>
+      </div>
+
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-crimson/70 border border-gold/50 text-gold-bright text-[11px] font-bold uppercase tracking-widest mb-3">
+        <span>🎄</span>
+        <span>Edición Especial</span>
+        <span>🌻</span>
+      </div>
+
+      <h1 class="font-serif text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cream via-gold-bright to-gold leading-tight mb-3">
+        ✨ Misión Navideña para Vania ✨
+      </h1>
+
+      <p class="text-sm text-cream/90 leading-relaxed mb-5">
+        Permite el acceso a la <strong class="text-gold-bright">cámara trasera</strong> y camina por nuestro hogar siguiendo cada pista. El radar reconocerá automáticamente cada rincón hasta llevarte a tus 4 sorpresas.
+      </p>
+
+      <div class="bg-pine-dark/80 border border-gold/25 rounded-2xl p-3.5 mb-6 text-left space-y-2 text-xs text-cream/90">
+        <div class="flex items-center gap-2.5">
+          <span>📷</span>
+          <span>Camina apuntando con la cámara en vivo hacia los rincones.</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span>🔔</span>
+          <span>Las campanillas sonarán más rápido al acercarte al objetivo.</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span>🌻</span>
+          <span>¡Encuentra las <strong class="text-gold-bright">4 sorpresas</strong> y abre tu carta final!</span>
+        </div>
+      </div>
+
+      <button type="button" id="btn-start-radar" onclick="startChristmasRadar()"
+        class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-gold-bright via-gold to-gold-bright text-pine-dark font-extrabold text-base shadow-xl shadow-gold/25 border border-cream/70 transition transform active:scale-95 flex items-center justify-center gap-2">
+        <span>✨ Encender Radar Navideño</span>
+      </button>
+
+      <p id="welcome-status" class="mt-3 text-[11px] text-gold-bright/85">
+        Preparando magia navideña...
+      </p>
+    </div>
+  </section>
+
+  <!-- CAPA 3: INTERFAZ PRINCIPAL RA (HUD NAVIDEÑO) -->
+  <main id="hud-screen" class="fixed inset-0 z-10 hidden flex flex-col justify-between p-3 pointer-events-none">
+
+    <!-- PANEL SUPERIOR: TEMPERATURA, CONTROLES Y PISTA -->
+    <div class="pointer-events-auto flex flex-col gap-2">
+      <!-- Guirnalda sutil -->
+      <div class="lights-row -mb-1 px-2">
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      </div>
+
+      <div class="glass-pine rounded-2xl px-3.5 py-2.5 shadow-xl">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="radar-led" class="w-3 h-3 rounded-full bg-sky-300 animate-ping shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="temp-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-100 border border-sky-300/40">
+                  ❄️ Frío
+                </span>
+                <span id="progress-pill" class="text-xs font-bold px-2 py-0.5 rounded-full bg-crimson/80 text-gold-bright border border-gold/40">
+                  🎁 0 / 4
+                </span>
+              </div>
+              <p class="text-[11px] text-cream/85 mt-1 truncate">
+                Zona: <strong id="detected-zone-name" class="text-gold-bright">Buscando señal...</strong>
+                <span id="model-status-inline" class="text-gold-bright/70 ml-1">· Preparando magia navideña...</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Botones de Linterna y Audio -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-torch" onclick="toggleTorch()" title="Encender/Apagar Linterna"
+              class="p-2.5 rounded-xl bg-pine-dark/90 border border-gold/40 text-gold-bright active:scale-95 transition">
+              🔦
+            </button>
+            <button type="button" id="btn-audio" onclick="toggleAudio()" title="Silenciar/Activar Campanillas"
+              class="p-2.5 rounded-xl bg-pine-dark/90 border border-gold/40 text-gold-bright active:scale-95 transition">
+              <span id="audio-icon">🔔</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de calor progresiva -->
+        <div class="mt-2 w-full h-2 bg-pine-dark/90 rounded-full overflow-hidden border border-gold/25">
+          <div id="temp-bar" class="h-full bg-gradient-to-r from-sky-400 via-gold to-crimson-light transition-all duration-500" style="width: 18%;"></div>
+        </div>
+      </div>
+
+      <!-- Tarjeta de pista activa -->
+      <div class="glass-pine rounded-2xl px-4 py-3 shadow-xl border-gold/50">
+        <div class="flex items-center justify-between mb-1">
+          <span id="clue-title" class="font-serif text-xs sm:text-sm font-bold text-gold-bright">
+            ✨ Sorpresa #1 de 4 · Pista activa
+          </span>
+          <span id="torch-hint" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold/20 text-gold-bright border border-gold/40 animate-pulse">
+            🔦 Usa la linterna
+          </span>
+        </div>
+        <p id="clue-text" class="font-serif italic text-sm text-cream leading-snug">
+          "Para empezar esta misión, busca donde corre la brisa de afuera y la madera sostiene las mejores vistas del departamento."
+        </p>
+      </div>
+    </div>
+
+    <!-- ZONA CENTRAL: RETÍCULA DORADA Y PLANO SVG PASIVO -->
+    <div class="relative flex-1 flex items-center justify-center my-2">
+      <!-- Mira de cámara -->
+      <div id="reticle" class="relative w-48 h-48 sm:w-56 sm:h-56 pointer-events-none flex items-center justify-center">
+        <div class="absolute top-0 left-0 w-7 h-7 border-t-4 border-l-4 border-gold-bright rounded-tl-2xl"></div>
+        <div class="absolute top-0 right-0 w-7 h-7 border-t-4 border-r-4 border-gold-bright rounded-tr-2xl"></div>
+        <div class="absolute bottom-0 left-0 w-7 h-7 border-b-4 border-l-4 border-gold-bright rounded-bl-2xl"></div>
+        <div class="absolute bottom-0 right-0 w-7 h-7 border-b-4 border-r-4 border-gold-bright rounded-br-2xl"></div>
+        <div class="golden-scan-line"></div>
+
+        <div class="flex flex-col items-center text-center px-3">
+          <div class="w-8 h-8 rounded-full border border-gold/60 bg-pine-dark/50 flex items-center justify-center text-sm">
+            🌻
+          </div>
+          <span id="reticle-label" class="mt-2 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-pine-dark/80 border border-gold/35 text-gold-bright">
+            Escaneando el hogar...
+          </span>
+        </div>
+      </div>
+
+      <!-- Mini-plano SVG PASIVO (SOLO LECTURA) -->
+      <div class="absolute bottom-0 right-0 w-44 sm:w-48 glass-pine rounded-2xl p-2 shadow-2xl pointer-events-none">
+        <div class="flex items-center justify-between mb-1 px-0.5">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-gold-bright">🗺️ Plano en vivo</span>
+          <span class="text-[9px] text-cream/70">Solo lectura</span>
+        </div>
+
+        <svg id="apartment-svg" viewBox="0 0 400 460" class="w-full h-auto rounded-xl bg-pine-dark/95 border border-gold/25">
+          <!-- ENTRADA -->
+          <g id="room-entrada">
+            <rect x="20" y="20" width="84" height="58" rx="6" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="62" y="53" text-anchor="middle" fill="#fff9ec" font-size="11" font-weight="700">ENTRADA</text>
+          </g>
+
+          <!-- COCINA -->
+          <g id="room-cocina">
+            <rect x="110" y="20" width="154" height="58" rx="6" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="187" y="54" text-anchor="middle" fill="#fff9ec" font-size="13" font-weight="800">COCINA</text>
+          </g>
+
+          <!-- LOGIA -->
+          <g id="room-logia">
+            <rect x="270" y="20" width="64" height="58" rx="6" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="302" y="54" text-anchor="middle" fill="#fff9ec" font-size="11" font-weight="700">LOGIA</text>
+          </g>
+
+          <!-- LIVING / COMEDOR -->
+          <g id="room-living">
+            <rect x="20" y="86" width="314" height="96" rx="8" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="177" y="139" text-anchor="middle" fill="#fff9ec" font-size="15" font-weight="800">LIVING / COMEDOR</text>
+          </g>
+
+          <!-- BALCÓN -->
+          <g id="room-balcon">
+            <rect x="340" y="26" width="42" height="168" rx="6" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="361" y="110" text-anchor="middle" fill="#fff9ec" font-size="12" font-weight="800" transform="rotate(-90 361 110)">BALCÓN</text>
+          </g>
+
+          <!-- PASILLO CENTRAL -->
+          <g id="room-pasillo">
+            <rect x="144" y="188" width="44" height="174" rx="5" fill="#0b2b1d" fill-opacity="0.9" stroke="#e5c158" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="4 3" />
+            <text x="166" y="275" text-anchor="middle" fill="#f5d77f" font-size="10" font-weight="700" transform="rotate(-90 166 275)">PASILLO</text>
+          </g>
+
+          <!-- BAÑO 1 -->
+          <g id="room-bano1">
+            <rect x="20" y="190" width="116" height="80" rx="6" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="78" y="235" text-anchor="middle" fill="#fff9ec" font-size="12" font-weight="700">BAÑO 1</text>
+          </g>
+
+          <!-- BAÑO 2 -->
+          <g id="room-bano2">
+            <rect x="20" y="278" width="116" height="84" rx="6" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="78" y="325" text-anchor="middle" fill="#fff9ec" font-size="12" font-weight="700">BAÑO 2</text>
+          </g>
+
+          <!-- PIEZA 3 -->
+          <g id="room-pieza3">
+            <rect x="196" y="190" width="138" height="80" rx="6" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="265" y="235" text-anchor="middle" fill="#fff9ec" font-size="13" font-weight="700">PIEZA 3</text>
+          </g>
+
+          <!-- PIEZA 2 -->
+          <g id="room-pieza2">
+            <rect x="196" y="278" width="138" height="84" rx="6" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="265" y="325" text-anchor="middle" fill="#fff9ec" font-size="13" font-weight="700">PIEZA 2</text>
+          </g>
+
+          <!-- PIEZA 1 / DORMITORIO PRINCIPAL -->
+          <g id="room-pieza1">
+            <rect x="20" y="370" width="314" height="72" rx="8" fill="#0f3d28" fill-opacity="0.7" stroke="#e5c158" stroke-opacity="0.4" stroke-width="1.8" />
+            <text x="177" y="403" text-anchor="middle" fill="#fff9ec" font-size="13" font-weight="800">PIEZA 1</text>
+            <text x="177" y="420" text-anchor="middle" fill="#f5d77f" font-size="10" font-weight="600">DORMITORIO PRINCIPAL</text>
+          </g>
+
+          <!-- Capa de estrellas/checks dorados para sorpresas encontradas -->
+          <g id="found-stars-layer"></g>
+
+          <!-- Marcador de ubicación en tiempo real -->
+          <g id="player-marker" transform="translate(62, 49)" style="transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);">
+            <circle r="15" fill="#f5d77f" class="svg-beacon" />
+            <circle r="8" fill="#9b1b30" stroke="#fff9ec" stroke-width="2.5" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- BARRA INFERIOR INFORMATIVA (SIN BOTONES TRAMPA) -->
+    <div class="pointer-events-none">
+      <div class="glass-pine rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs shadow-lg">
+        <span class="text-cream/90">Camina con la cámara encendida para avanzar</span>
+        <span id="camera-error-pill" class="hidden text-[10px] font-bold text-rose-200 bg-crimson/80 px-2 py-0.5 rounded-full">
+          Sin acceso a cámara
+        </span>
+      </div>
+    </div>
+  </main>
+
+  <!-- CAPA 4: MODAL DE SORPRESA ENCONTRADA (CERO SPOILERS) -->
+  <section id="surprise-modal" class="fixed inset-0 z-40 hidden bg-pine-dark/92 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="relative w-full max-w-sm rounded-3xl bg-gradient-to-b from-pine-mid via-pine-dark to-crimson-dark/80 border-2 border-gold p-6 text-center shadow-2xl">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gold/20 border border-gold flex items-center justify-center text-4xl shadow-lg animate-bounce">
+        🎁
+      </div>
+
+      <h2 id="surprise-modal-title" class="font-serif text-2xl font-extrabold text-gold-bright mb-4">
+        🎁 ¡Sorpresa #1 encontrada!
+      </h2>
+
+      <div class="relative bg-pine-dark/85 border border-gold/40 rounded-2xl p-4 mb-5">
+        <span class="absolute -top-3 left-4 text-lg">🌻</span>
+        <p id="surprise-modal-message" class="font-serif italic text-sm sm:text-base text-cream leading-relaxed"></p>
+      </div>
+
+      <button type="button" id="btn-next-clue" onclick="advanceStation()"
+        class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-gold-bright via-gold to-gold-bright text-pine-dark font-extrabold text-sm shadow-lg active:scale-95 transition">
+        Siguiente pista ✨
+      </button>
+    </div>
+  </section>
+
+  <!-- CAPA 5: CARTA FINAL PERSONALIZADA -->
+  <section id="letter-modal" class="fixed inset-0 z-50 hidden bg-pine-dark/95 backdrop-blur-lg flex items-center justify-center p-4 overflow-y-auto">
+    <div class="relative w-full max-w-md rounded-3xl bg-gradient-to-b from-pine-mid via-pine-dark to-crimson-dark/85 border-2 border-gold p-6 sm:p-7 text-center shadow-2xl my-auto">
+      <div class="lights-row -mt-2 mb-3">
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+        <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+        <span class="bulb"></span><span class="bulb"></span>
+      </div>
+
+      <h2 class="font-serif text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cream via-gold-bright to-gold mb-4">
+        ✨ ¡Feliz Navidad, bonita! ✨
+      </h2>
+
+      <div class="bg-pine-dark/80 border border-gold/40 rounded-2xl p-4 sm:p-5 text-left space-y-3 font-serif italic text-sm sm:text-[15px] text-cream leading-relaxed shadow-inner">
+        <p>Misión cumplida… aunque el verdadero regalo de esta Navidad es estar juntos. Gracias por llenar cada rincón de nuestro hogar de luz, risas y momentos maravillosos.</p>
+        <p>Mirarte hoy, compartir la vida contigo y ver todo lo que hemos construido junto a nuestros peludos Buda y Chascas, me recuerda cada día lo afortunado que soy. Los cuatro somos una familia hermosa, mi refugio favorito y el mejor equipo que podría pedir.</p>
+        <p>Que esta Navidad sea solo una pequeña muestra de todo lo lindo que nos espera. Te amo con todo mi corazón, hoy y siempre.</p>
+        <p class="not-italic font-sans font-bold text-gold-bright pt-2">
+          Con todo amor,<br />
+          Sami 🌻🎄
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN DEL DEPARTAMENTO Y MAPEO DE ZONAS
+    // =========================================================================
+    const ROOM_COORDS = {
+      entrada: { label: 'Entrada', x: 62, y: 49, mapId: 'entrada', neighbors: ['cocina', 'living'] },
+      cocina:  { label: 'Cocina', x: 187, y: 49, mapId: 'cocina', neighbors: ['entrada', 'logia', 'living'] },
+      logia:   { label: 'Logia', x: 302, y: 49, mapId: 'logia', neighbors: ['cocina'] },
+      living:  { label: 'Living / Comedor', x: 177, y: 134, mapId: 'living', neighbors: ['entrada', 'cocina', 'balcon', 'pasillo'] },
+      balcon:  { label: 'Balcón', x: 361, y: 110, mapId: 'balcon', neighbors: ['living'] },
+      pasillo: { label: 'Pasillo', x: 166, y: 275, mapId: 'pasillo', neighbors: ['living', 'bano1', 'bano2', 'pieza3', 'pieza2', 'pieza1'] },
+      bano1:   { label: 'Baño 1', x: 78, y: 230, mapId: 'bano1', neighbors: ['pasillo'] },
+      bano2:   { label: 'Baño 2', x: 78, y: 320, mapId: 'bano2', neighbors: ['pasillo'] },
+      pieza3:  { label: 'Pieza 3', x: 265, y: 230, mapId: 'pieza3', neighbors: ['pasillo'] },
+      pieza2:  { label: 'Pieza 2', x: 265, y: 320, mapId: 'pieza2', neighbors: ['pasillo'] },
+      pieza1:  { label: 'Dormitorio Principal', x: 177, y: 406, mapId: 'pieza1', neighbors: ['pasillo'] }
+    };
+
+    // Traducción de etiqueta del clasificador -> habitación en el plano
+    const CLASS_TO_ROOM = {
+      balcon: 'balcon',
+      refrigerador: 'cocina',
+      cocina: 'cocina',
+      cama: 'pieza1',
+      pieza3: 'pieza3',
+      pasillo: 'pasillo',
+      comedor: 'living',
+      living: 'living',
+      logia: 'logia',
+      bano1: 'bano1'
+    };
+
+    // Las 10 imágenes reales en la carpeta relativa fotos/
+    const TRAINING_PHOTOS = [
+      // Escondites (objetivos)
+      { src: 'fotos/balcon.jpg', label: 'balcon' },
+      { src: 'fotos/refrigerador.jpg', label: 'refrigerador' },
+      { src: 'fotos/cama.jpg', label: 'cama' },
+      { src: 'fotos/pieza3.jpg', label: 'pieza3' },
+      // Zonas de paso
+      { src: 'fotos/pasillo.jpg', label: 'pasillo' },
+      { src: 'fotos/comedor.jpg', label: 'comedor' },
+      { src: 'fotos/living.jpg', label: 'living' },
+      { src: 'fotos/logia.jpg', label: 'logia' },
+      { src: 'fotos/cocina.jpg', label: 'cocina' },
+      { src: 'fotos/bano1.jpg', label: 'bano1' }
+    ];
+
+    // =========================================================================
+    // 2. LAS 4 ESTACIONES (CERO SPOILERS)
+    // =========================================================================
+    const STATIONS = [
+      {
+        id: 1,
+        targetLabel: 'balcon',
+        roomId: 'balcon',
+        roomName: 'Balcón',
+        clue: 'Para empezar esta misión, busca donde corre la brisa de afuera y la madera sostiene las mejores vistas del departamento.',
+        message: 'Para que tu mente brillante siga viajando por mil historias, descubriendo nuevos mundos y alimentando esa curiosidad tuya que tanto admiro.',
+        suggestTorch: false,
+        found: false
+      },
+      {
+        id: 2,
+        targetLabel: 'refrigerador',
+        roomId: 'cocina',
+        roomName: 'Cocina',
+        clue: 'Vamos al corazón de los aromas del hogar. No mires dentro del frío: alza la vista justo encima de donde guardamos todo fresco.',
+        message: 'Para que tu cafecito de cada mañana siempre se mantenga calientito… exactamente igual que lo que siento por ti, sin importar cuánto pase el tiempo.',
+        suggestTorch: false,
+        found: false
+      },
+      {
+        id: 3,
+        targetLabel: 'cama',
+        roomId: 'pieza1',
+        roomName: 'Dormitorio Principal',
+        clue: 'Camina hasta el fondo de nuestro refugio y asómate justo bajo donde nacen nuestros sueños.',
+        message: 'Para que tu música favorita te acompañe a todas partes y para que sigamos teniendo siempre la mejor sintonía para escucharnos en todo momento.',
+        suggestTorch: true,
+        found: false
+      },
+      {
+        id: 4,
+        targetLabel: 'pieza3',
+        roomId: 'pieza3',
+        roomName: 'Pieza 3',
+        clue: 'Para cerrar la ruta, busca el santuario donde el esfuerzo se transforma en energía y ya descansan tus fieles aliados de sudor, saltos y disciplina.',
+        message: 'Para que sigas cuidando y llenando de fuerza ese cuerpo hermoso que tienes, y disfrutes cada entrenamiento tanto como yo disfruto verte brillar.',
+        suggestTorch: false,
+        found: false
+      }
+    ];
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL DE LA APP
+    // =========================================================================
+    let net = null;
+    let classifier = null;
+    let modelReady = false;
+    let cameraReady = false;
+    let videoTrack = null;
+    let torchEnabled = false;
+
+    let currentStationIdx = 0;
+    let currentRoomId = 'entrada';
+    let modalOpen = false;
+    let targetStreak = 0; // Lecturas consecutivas del escondite actual
+
+    // Web Audio API (campanillas)
+    let audioCtx = null;
+    let audioEnabled = true;
+    let sonarTimer = null;
+
+    // =========================================================================
+    // 4. INICIALIZACIÓN: NIEVE + CARGA AUTOMÁTICA DEL MODELO Y FOTOS
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initSnowCanvas();
+      initVisionModel();
+    });
+
+    async function initVisionModel() {
+      const welcomeStatus = document.getElementById('welcome-status');
+      const inlineStatus = document.getElementById('model-status-inline');
+
+      try {
+        // Esperar a que los scripts defer de TFJS terminen de cargar
+        let retries = 0;
+        while ((!window.tf || !window.mobilenet || !window.knnClassifier) && retries < 40) {
+          await new Promise(r => setTimeout(r, 150));
+          retries++;
+        }
+
+        if (!window.tf || !window.mobilenet || !window.knnClassifier) {
+          throw new Error('No se pudieron cargar las librerías de IA');
+        }
+
+        await tf.ready();
+        net = await mobilenet.load({ version: 2, alpha: 0.5 });
+        classifier = knnClassifier.create();
+
+        let loadedCount = 0;
+        for (const item of TRAINING_PHOTOS) {
+          const ok = await addTrainingPhoto(item.src, item.label);
+          if (ok) loadedCount++;
+        }
+
+        modelReady = loadedCount > 0;
+        const msg = modelReady
+          ? `✨ Magia navideña lista (${loadedCount} zonas)`
+          : '⚠️ Verifica la carpeta fotos/';
+
+        if (welcomeStatus) welcomeStatus.textContent = msg;
+        if (inlineStatus) inlineStatus.textContent = modelReady ? '· IA activa' : '· Sin fotos';
+      } catch (err) {
+        console.warn('Error inicializando visión artificial:', err);
+        if (welcomeStatus) welcomeStatus.textContent = 'Radar listo para iniciar';
+        if (inlineStatus) inlineStatus.textContent = '· Reintentando IA';
+      }
+    }
+
+    function addTrainingPhoto(src, label) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            tf.tidy(() => {
+              const activation = net.infer(img, true);
+              classifier.addExample(activation, label);
+            });
+            resolve(true);
+          } catch (e) {
+            resolve(false);
+          }
+        };
+        img.onerror = () => resolve(false);
+        img.src = src;
+      });
+    }
+
+    // =========================================================================
+    // 5. ENCENDER RADAR NAVIDEÑO (NO BLOQUEANTE)
+    // =========================================================================
+    function startChristmasRadar() {
+      // Ocultar bienvenida de inmediato
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('hud-screen').classList.remove('hidden');
+
+      // Inicializar audio Web Audio API
+      initAudio();
+      playChristmasChord();
+      updateStationUI();
+
+      // Iniciar cámara trasera en paralelo
+      startBackCamera();
+    }
+
+    async function startBackCamera() {
+      const video = document.getElementById('camera-feed');
+      const fallback = document.getElementById('camera-fallback');
+      const errorPill = document.getElementById('camera-error-pill');
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('getUserMedia no soportado');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        videoTrack = stream.getVideoTracks()[0] || null;
+        cameraReady = true;
+
+        video.classList.remove('hidden');
+        fallback.classList.add('hidden');
+        errorPill.classList.add('hidden');
+
+        // Iniciar análisis continuo (~2.5 veces por segundo)
+        startAnalysisLoop();
+      } catch (err) {
+        console.warn('No se pudo activar la cámara:', err);
+        cameraReady = false;
+        errorPill.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 6. BUCLE DE ANÁLISIS EN VIVO (MOBILENET + KNN)
+    // =========================================================================
+    function startAnalysisLoop() {
+      setInterval(async () => {
+        if (!cameraReady || !modelReady || modalOpen || currentStationIdx >= STATIONS.length) return;
+        const video = document.getElementById('camera-feed');
+        if (!video || video.readyState < 2 || classifier.getNumClasses() === 0) return;
+
+        try {
+          const activation = net.infer(video, true);
+          const result = await classifier.predictClass(activation, 3);
+          activation.dispose();
+
+          const predictedLabel = result.label;
+          const confidence = result.confidences[predictedLabel] || 0;
+          const mappedRoom = CLASS_TO_ROOM[predictedLabel] || 'entrada';
+          const station = STATIONS[currentStationIdx];
+
+          // Actualizar ubicación en el plano SVG si hay confianza razonable
+          if (confidence >= 0.45) {
+            highlightRoomOnMap(mappedRoom, predictedLabel);
+          }
+
+          // Evaluar distancia topológica al objetivo actual
+          const dist = getRoomDistance(mappedRoom, station.roomId);
+
+          if (predictedLabel === station.targetLabel && confidence >= 0.60) {
+            targetStreak++;
+            updateRadarBar('hot', 100);
+            if (targetStreak >= 2) {
+              targetStreak = 0;
+              triggerSurpriseFound(station);
+            }
+          } else {
+            targetStreak = 0;
+            if (dist === 0 || dist === 1) {
+              updateRadarBar('warm', dist === 0 ? 82 : 64);
+            } else {
+              updateRadarBar('cold', 22);
+            }
+          }
+        } catch (e) {
+          console.warn('Frame omitido:', e);
+        }
+      }, 400);
+    }
+
+    function getRoomDistance(fromId, toId) {
+      if (fromId === toId) return 0;
+      const visited = new Set([fromId]);
+      const queue = [[fromId, 0]];
+      while (queue.length > 0) {
+        const [node, dist] = queue.shift();
+        for (const nb of (ROOM_COORDS[node]?.neighbors || [])) {
+          if (nb === toId) return dist + 1;
+          if (!visited.has(nb)) {
+            visited.add(nb);
+            queue.push([nb, dist + 1]);
+          }
+        }
+      }
+      return 3;
+    }
+
+    function highlightRoomOnMap(roomId, detectedLabel) {
+      currentRoomId = roomId;
+      const info = ROOM_COORDS[roomId];
+      if (!info) return;
+
+      // Resetear estilos de todas las habitaciones
+      document.querySelectorAll('#apartment-svg g[id^="room-"] rect').forEach(rect => {
+        rect.setAttribute('fill', '#0f3d28');
+        rect.setAttribute('fill-opacity', '0.7');
+        rect.setAttribute('stroke', '#e5c158');
+        rect.setAttribute('stroke-opacity', '0.4');
+        rect.setAttribute('stroke-width', '1.8');
+      });
+
+      // Resaltar habitación detectada por la cámara
+      const activeRect = document.querySelector(`#room-${roomId} rect`);
+      if (activeRect) {
+        activeRect.setAttribute('fill', '#9b1b30');
+        activeRect.setAttribute('fill-opacity', '0.78');
+        activeRect.setAttribute('stroke', '#f5d77f');
+        activeRect.setAttribute('stroke-opacity', '1');
+        activeRect.setAttribute('stroke-width', '2.5');
+      }
+
+      // Mover marcador
+      document.getElementById('player-marker').setAttribute('transform', `translate(${info.x}, ${info.y})`);
+
+      const niceLabel = detectedLabel === 'refrigerador'
+        ? 'Cocina (Refri)'
+        : detectedLabel === 'cama'
+          ? 'Dormitorio Principal'
+          : info.label;
+      document.getElementById('detected-zone-name').textContent = niceLabel;
+    }
+
+    function updateRadarBar(level, pct) {
+      const badge = document.getElementById('temp-badge');
+      const led = document.getElementById('radar-led');
+      const bar = document.getElementById('temp-bar');
+      const reticleLabel = document.getElementById('reticle-label');
+
+      bar.style.width = `${pct}%`;
+
+      if (level === 'hot') {
+        badge.textContent = '🎄 ¡Caliente! ¡Sorpresa detectada!';
+        badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-gold text-pine-dark animate-pulse';
+        led.className = 'w-3 h-3 rounded-full bg-gold-bright animate-ping shrink-0';
+        reticleLabel.textContent = '🎄 ¡Sorpresa detectada!';
+        scheduleSonar(520, 1046.5);
+      } else if (level === 'warm') {
+        badge.textContent = '🕯️ Tibio';
+        badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-gold/25 text-gold-bright border border-gold/50';
+        led.className = 'w-3 h-3 rounded-full bg-gold animate-ping shrink-0';
+        reticleLabel.textContent = '🕯️ Estás muy cerca...';
+        scheduleSonar(980, 820);
+      } else {
+        badge.textContent = '❄️ Frío';
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-100 border border-sky-300/40';
+        led.className = 'w-3 h-3 rounded-full bg-sky-300 animate-ping shrink-0';
+        reticleLabel.textContent = 'Sigue la pista navideña';
+        scheduleSonar(1950, 523.25);
+      }
+    }
+
+    // =========================================================================
+    // 7. GESTIÓN DE ESTACIONES, SORPRESAS Y CARTA FINAL
+    // =========================================================================
+    function updateStationUI() {
+      const foundCount = STATIONS.filter(s => s.found).length;
+      document.getElementById('progress-pill').textContent = `🎁 ${foundCount} / 4`;
+
+      if (currentStationIdx >= STATIONS.length) return;
+      const st = STATIONS[currentStationIdx];
+      document.getElementById('clue-title').textContent = `✨ Sorpresa #${st.id} de 4 · Pista activa`;
+      document.getElementById('clue-text').textContent = `"${st.clue}"`;
+
+      const torchHint = document.getElementById('torch-hint');
+      torchHint.classList.toggle('hidden', !st.suggestTorch);
+
+      updateRadarBar('cold', 18);
+    }
+
+    function triggerSurpriseFound(station) {
+      if (modalOpen) return;
+      modalOpen = true;
+      station.found = true;
+      if (sonarTimer) clearInterval(sonarTimer);
+
+      try {
+        if (navigator.vibrate) navigator.vibrate([150, 70, 150, 70, 260]);
+      } catch (e) {}
+
+      playChristmasChord();
+      launchConfetti();
+      renderFoundStars();
+
+      document.getElementById('surprise-modal-title').textContent = `🎁 ¡Sorpresa #${station.id} encontrada!`;
+      document.getElementById('surprise-modal-message').textContent = `"${station.message}"`;
+
+      const nextBtn = document.getElementById('btn-next-clue');
+      nextBtn.textContent = station.id === STATIONS.length
+        ? '✨ Abrir carta de Navidad ✨'
+        : 'Siguiente pista ✨';
+
+      document.getElementById('surprise-modal').classList.remove('hidden');
+    }
+
+    function advanceStation() {
+      document.getElementById('surprise-modal').classList.add('hidden');
+      modalOpen = false;
+      currentStationIdx++;
+
+      if (currentStationIdx >= STATIONS.length) {
+        document.getElementById('progress-pill').textContent = '🎁 4 / 4';
+        playChristmasChord();
+        launchConfetti();
+        document.getElementById('letter-modal').classList.remove('hidden');
+      } else {
+        updateStationUI();
+      }
+    }
+
+    function renderFoundStars() {
+      const layer = document.getElementById('found-stars-layer');
+      layer.innerHTML = STATIONS.filter(s => s.found).map(s => {
+        const info = ROOM_COORDS[s.roomId];
+        return `
+          <g transform="translate(${info.x}, ${info.y - 18})">
+            <circle r="11" fill="#e5c158" stroke="#6e1120" stroke-width="2" />
+            <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="900" fill="#0b2b1d">★</text>
+          </g>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. LINTERNA (TORCH API) Y AUDIO DE CAMPANILLAS
+    // =========================================================================
+    async function toggleTorch() {
+      const btn = document.getElementById('btn-torch');
+      if (!videoTrack) return;
+      try {
+        torchEnabled = !torchEnabled;
+        await videoTrack.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+        btn.classList.toggle('bg-gold', torchEnabled);
+        btn.classList.toggle('text-pine-dark', torchEnabled);
+      } catch (e) {
+        torchEnabled = false;
+      }
+    }
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function playBell(freq = 783.99, duration = 0.25) {
+      if (!audioEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, now);
+
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+        osc.connect(gain);
+        overtone.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + duration);
+        overtone.stop(now + duration);
+      } catch (e) {}
+    }
+
+    function playChristmasChord() {
+      [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((n, idx) => {
+        setTimeout(() => playBell(n, 0.52), idx * 110);
+      });
+    }
+
+    function scheduleSonar(ms, freq) {
+      if (sonarTimer) clearInterval(sonarTimer);
+      sonarTimer = setInterval(() => {
+        if (audioEnabled && !modalOpen && currentStationIdx < STATIONS.length) {
+          playBell(freq, 0.2);
+        }
+      }, ms);
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('audio-icon').textContent = audioEnabled ? '🔔' : '🔕';
+      if (audioEnabled) playBell(880, 0.18);
+    }
+
+    // =========================================================================
+    // 9. CONFETI DORADO/ROJO CON GIRASOLES Y NIEVE EN CANVAS
+    // =========================================================================
+    function launchConfetti() {
+      const emojis = ['🌻', '✨', '🎄', '⭐'];
+      const colors = ['#f5d77f', '#e5c158', '#9b1b30', '#be263f'];
+
+      for (let i = 0; i < 42; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-item';
+        el.style.left = `${Math.random() * 96}vw`;
+        el.style.animationDelay = `${Math.random() * 0.65}s`;
+
+        if (i % 3 === 0) {
+          el.textContent = emojis[i % emojis.length];
+          el.style.fontSize = '19px';
+        } else {
+          el.style.width = '9px';
+          el.style.height = '14px';
+          el.style.borderRadius = '2px';
+          el.style.backgroundColor = colors[i % colors.length];
+        }
+
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 3800);
+      }
+    }
+
+    function initSnowCanvas() {
+      const canvas = document.getElementById('snow-canvas');
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const flakes = Array.from({ length: 52 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 2.2 + 0.8,
+        vy: Math.random() * 0.75 + 0.3,
+        vx: Math.random() * 0.5 - 0.25,
+        gold: Math.random() > 0.7
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = f.gold ? 'rgba(245, 215, 127, 0.55)' : 'rgba(255, 249, 236, 0.42)';
+          ctx.fill();
+
+          f.y += f.vy;
+          f.x += f.vx;
+          if (f.y > h) { f.y = -4; f.x = Math.random() * w; }
+          if (f.x > w) f.x = 0;
+          if (f.x < 0) f.x = w;
+        }
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    }
+  </script>
+</body>
+</html>
